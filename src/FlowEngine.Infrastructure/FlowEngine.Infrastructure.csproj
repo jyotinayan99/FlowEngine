@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../FlowEngine.Domain/FlowEngine.Domain.csproj" />
+    <ProjectReference Include="../FlowEngine.Application/FlowEngine.Application.csproj" />
+  </ItemGroup>
+</Project>

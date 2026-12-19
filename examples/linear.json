@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "linear",
+  "name": "Example linear",
+  "version": 1,
+  "tasks": [
+    {
+      "id": "a",
+      "name": "A",
+      "type": "core.noop"
+    },
+    {
+      "id": "b",
+      "name": "B",
+      "type": "core.noop",
+      "dependsOn": [
+        "a"
+      ]
+    }
+  ]
+}

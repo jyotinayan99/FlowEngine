@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "invalid-cycle",
+  "name": "Example invalid-cycle",
+  "version": 1,
+  "tasks": [
+    {
+      "id": "a",
+      "name": "A",
+      "type": "core.noop",
+      "dependsOn": [
+        "b"
+      ]
+    },
+    {
+      "id": "b",
+      "name": "B",
+      "type": "core.noop",
+      "dependsOn": [
+        "a"
+      ]
+    }
+  ]
+}

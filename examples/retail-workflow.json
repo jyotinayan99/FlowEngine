@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "id": "retail-etl",
+  "name": "Retail ETL Pipeline",
+  "description": "Processes retail datasets",
+  "version": 1,
+  "parameters": {
+    "batch-size": {
+      "type": "integer",
+      "required": false,
+      "default": 1000
+    }
+  },
+  "tasks": [
+    {
+      "id": "extract-sales",
+      "name": "Extract Sales",
+      "type": "database.extract",
+      "configuration": {
+        "connectionRef": "sales-db"
+      },
+      "inputs": {
+        "batch-size": {
+          "source": "parameter",
+          "name": "batch-size"
+        }
+      }
+    },
+    {
+      "id": "extract-inventory",
+      "name": "Extract Inventory",
+      "type": "file.read"
+    },
+    {
+      "id": "merge",
+      "name": "Merge Datasets",
+      "type": "data.merge",
+      "inputs": {
+        "sales": {
+          "source": "taskOutput",
+          "taskId": "extract-sales",
+          "outputName": "dataset"
+        },
+        "inventory": {
+          "source": "taskOutput",
+          "taskId": "extract-inventory",
+          "outputName": "dataset"
+        }
+      }
+    },
+    {
+      "id": "transform",
+      "name": "Transform Dataset",
+      "type": "data.transform",
+      "inputs": {
+        "dataset": {
+          "source": "taskOutput",
+          "taskId": "merge",
+          "outputName": "dataset"
+        }
+      }
+    },
+    {
+      "id": "load",
+      "name": "Load Warehouse",
+      "type": "database.load",
+      "dependsOn": [
+        "transform"
+      ],
+      "inputs": {
+        "dataset": {
+          "source": "taskOutput",
+          "taskId": "transform",
+          "outputName": "dataset"
+        }
+      }
+    },
+    {
+      "id": "notify",
+      "name": "Notify",
+      "type": "notification.send",
+      "dependsOn": [
+        "load"
+      ]
+    }
+  ]
+}

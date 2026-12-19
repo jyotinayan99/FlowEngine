@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "parallel",
+  "name": "Example parallel",
+  "version": 1,
+  "tasks": [
+    {
+      "id": "a",
+      "name": "A",
+      "type": "core.noop"
+    },
+    {
+      "id": "b",
+      "name": "B",
+      "type": "core.noop"
+    },
+    {
+      "id": "join",
+      "name": "JOIN",
+      "type": "core.noop",
+      "dependsOn": [
+        "a",
+        "b"
+      ]
+    }
+  ]
+}

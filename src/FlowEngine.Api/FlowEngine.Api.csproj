@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" />
+    <ProjectReference Include="../FlowEngine.Contracts/FlowEngine.Contracts.csproj" />
+    <ProjectReference Include="../FlowEngine.Application/FlowEngine.Application.csproj" />
+    <ProjectReference Include="../FlowEngine.Engine/FlowEngine.Engine.csproj" />
+  </ItemGroup>
+</Project>

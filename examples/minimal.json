@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "minimal",
+  "name": "Example minimal",
+  "version": 1,
+  "tasks": [
+    {
+      "id": "a",
+      "name": "A",
+      "type": "core.noop"
+    }
+  ]
+}

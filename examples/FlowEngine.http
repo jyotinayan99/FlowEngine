@@ -1,0 +1,27 @@
+@baseUrl = http://localhost:5080
+
+### Health check
+GET {{baseUrl}}/health
+
+###
+
+### API system information
+GET {{baseUrl}}/api/v1/system/info
+
+### Validate a single task
+POST {{baseUrl}}/api/v1/workflows/validate
+Content-Type: application/json
+
+< ./minimal.json
+
+### Plan the retail DAG
+POST {{baseUrl}}/api/v1/workflows/plan
+Content-Type: application/json
+
+< ./retail-workflow.json
+
+### Expect 422 with a cycle path
+POST {{baseUrl}}/api/v1/workflows/validate
+Content-Type: application/json
+
+< ./invalid-cycle.json

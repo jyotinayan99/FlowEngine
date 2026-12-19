@@ -1,0 +1,54 @@
+# .NET build outputs
+**/bin/
+**/obj/
+artifacts/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+# IDE
+.vs/
+.idea/
+*.user
+*.suo
+*.rsuser
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+appsettings.*.Local.json
+# OS
+.DS_Store
+Thumbs.db
+
+# Local specifications, notes and implementation logs
+/AGENTS.md
+/AGENTS/
+/docs/implementation/
+/docs/design/README.md
+/docs/roadmap/README.md
+
+# Editor state and generated reports
+.vscode/
+*.DotSettings.user
+*.sln.iml
+*.binlog
+*.nupkg
+*.snupkg
+coverage/
+BenchmarkDotNet.Artifacts/
+*.log
+*.tmp
+*.bak
+
+# Local credentials, certificates and HTTP client overrides
+*.pfx
+*.p12
+*.key
+*.pem
+secrets.json
+http-client.private.env.json
+http-client.env.json.user
+*.publishsettings
+*.pubxml
