@@ -5,11 +5,11 @@ FlowEngine is a .NET 10 modular monolith. One API process maps JSON into an immu
 | Project | Responsibility | Direct project references |
 |---|---|---|
 | Contracts | HTTP request and response DTOs | None |
-| Domain | Definitions, binding variants, invariants and validation results | None |
-| Application | Planner interface, limits and immutable graph results | Domain |
-| Engine | Graph construction, ordering and cycle diagnostics | Application, Domain |
-| Infrastructure | Reserved for future adapters | Application, Domain |
-| Api | Controllers, mapping, configuration, logging and composition | Contracts, Application, Engine |
+| Domain | Definitions, binding variants, execution snapshots, transitions and validation results | None |
+| Application | Planner, execution and handler interfaces, limits and immutable plans | Domain |
+| Engine | Graph construction, planning, scheduling, coordination and admission | Application, Domain |
+| Infrastructure | Keyed handler registration and scoped resolution | Application, Domain |
+| Api | Controllers, mapping, configuration, logging and composition | Contracts, Application, Engine, Infrastructure |
 
 ## Request lifecycle
 
@@ -25,6 +25,14 @@ Graph construction needs O(V + E) space plus the input. Priority queue traversal
 
 Positive limits are checked at startup. Defaults are provisional. The application checks Content-Length when present and buffers each workflow request up to the configured maximum. Newtonsoft.Json maps the validated JSON into contract DTOs. Domain objects clone mutable JSON tokens on input and access. Configure hosting and proxy limits separately. A server or proxy may reject requests before the application can produce its custom Problem Details. Integration tests use TestServer and exercise the application limit, without simulating external server enforcement.
 
-Controllers log trace ID, validated workflow identity, counts, outcome and elapsed time. Request bodies and handler values are excluded. Use local development only. No authentication, storage, remote calls, task execution or scheduling is provided.
+Controllers log trace ID, validated workflow identity, counts, outcome and elapsed time. Request bodies and handler values are excluded. Use local development only. The API provides no authentication, durable storage, remote calls or execution routes.
+
+## Internal execution
+
+The host starts one workflow manager. Internal callers can submit definitions independently of HTTP requests. Each run owns its plan, scheduler and task snapshots. See the [runtime design](../design/phase-02-execution-engine.md) and [execution decisions](../adr/0005-in-memory-execution.md).
 
 See [solution boundaries](../adr/0001-initial-solution-boundaries.md), [domain decisions](../adr/0002-workflow-definitions.md), [graph decisions](../adr/0003-effective-graph.md) and [HTTP decisions](../adr/0004-workflow-api.md).
+
+### Worker failure boundaries
+
+The manager serializes cancellation and publication. Each worker owns cleanup for its admitted run. Recoverable exceptions yield a failed snapshot or a faulted completion handle if finalization itself fails. Registry corruption remains a manager invariant violation. See [execution ordering](../design/phase-02-execution-engine.md#state-and-publication-rules).

@@ -5,5 +5,6 @@
     <ProjectReference Include="../FlowEngine.Contracts/FlowEngine.Contracts.csproj" />
     <ProjectReference Include="../FlowEngine.Application/FlowEngine.Application.csproj" />
     <ProjectReference Include="../FlowEngine.Engine/FlowEngine.Engine.csproj" />
+    <ProjectReference Include="../FlowEngine.Infrastructure/FlowEngine.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

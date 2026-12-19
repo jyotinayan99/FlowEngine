@@ -6,7 +6,7 @@ FlowEngine is a modular, API-first workflow orchestration engine built with .NET
 
 ## Current milestone — v0.1.0
 
-**Active development.** FlowEngine currently validates workflows and plans their dependencies in memory. Each request is stateless. Task execution and persistence are planned for future milestones.
+**Active development.** FlowEngine currently validates workflows and plans their dependencies in memory. Each request is stateless. The [Phase 2A core](docs/design/phase-02-execution-engine.md) supports in-process sequential execution with explicitly registered handlers. The HTTP API still only validates and plans. There are no production handlers or persistent runs.
 
 ### How planning works
 
@@ -35,9 +35,9 @@ FlowEngine infers dependencies from task inputs and combines them with explicit 
 
 ### Upcoming capabilities
 
-- Sequential and parallel task execution.
+- Parallel task execution.
 - An extensible registry for task handlers.
-- Workflow and task execution state management.
+- Durable workflow and task state.
 - Persistent workflow definitions and execution history.
 - Failure recovery, retries and scheduling.
 - Distributed workers and ETL connectors.
@@ -45,3 +45,7 @@ FlowEngine infers dependencies from task inputs and combines them with explicit 
 ## License
 
 [Apache License 2.0](LICENSE)
+
+## Execution core development
+
+The [Phase 2A runtime](docs/design/phase-02-execution-engine.md) accepts literal inputs. Parameter and task-output bindings remain Phase 2B work. Cancellation is cooperative and task failure takes precedence. The [local test guide](docs/getting-started.md) covers the Release checks. GitHub Actions targets the generated pull request merge commit using SHA-256 aware checkout.
