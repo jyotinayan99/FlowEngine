@@ -84,3 +84,9 @@ dotnet format FlowEngine.sln --verify-no-changes --no-restore
 ```
 
 The ASP.NET Core host uses Newtonsoft.Json for workflow contracts. Tests use xUnit and WebApplicationFactory.
+
+## Local artifact storage
+
+At startup the host opens a dedicated directory under the current account's LocalApplicationData folder at `FlowEngine/artifacts`. For a separate instance or a machine without a local application data folder, set `Execution__Artifacts__Root` to a distinct absolute path before starting. Use an empty directory with private write access and no links or junctions. The host creates missing directories. Never point this setting at a shared data folder.
+
+A second host using the same directory fails startup. Stop the first instance before restarting. Startup removes abandoned managed files from a marked store. Keep valuable data elsewhere. See [runtime settings](design/runtime-data-flow.md#configuration) for quotas and expiry.

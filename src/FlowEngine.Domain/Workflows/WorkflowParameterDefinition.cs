@@ -39,7 +39,7 @@ public sealed class WorkflowParameterDefinition
             : Result<WorkflowParameterDefinition>.Success(new(type, required, value));
     }
 
-    private static bool Matches(WorkflowParameterType type, JToken value) => type switch
+    internal static bool Matches(WorkflowParameterType type, JToken value) => type switch
     {
         WorkflowParameterType.String => value is JValue { Type: JTokenType.String },
         WorkflowParameterType.Integer => value is JValue integer

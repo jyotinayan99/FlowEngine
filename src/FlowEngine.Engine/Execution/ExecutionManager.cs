@@ -1,12 +1,14 @@
 using FlowEngine.Application.Execution;
 using FlowEngine.Application.Workflows;
+using FlowEngine.Domain.Execution;
 using FlowEngine.Domain.Validation;
 using FlowEngine.Domain.Workflows;
 
 namespace FlowEngine.Engine.Execution;
 
 public sealed class ExecutionManager(IWorkflowPlanner planner, ExecutionOptions options, TimeProvider clock,
-    IRuntimeInputs inputs, IHandlerRegistry handlers, Action<Guid, string> log) : IExecutionManager
+    IRuntimeInputs inputs, IHandlerRegistry handlers, Action<Guid, string> log, WorkflowLimits? limits = null,
+    IArtifactStore? store = null, ArtifactOptions? artifactOptions = null) : IExecutionManager
 {
     private readonly Lock _gate = new();
     private readonly LinkedList<Coordinator> _pending = new();
@@ -14,18 +16,54 @@ public sealed class ExecutionManager(IWorkflowPlanner planner, ExecutionOptions 
     private TaskCompletionSource _available = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Task? _workers;
     private bool _closing;
+    private bool _started;
+    private readonly CancellationTokenSource _shutdown = new();
+    private Task _cleanup = Task.CompletedTask;
+    internal ArtifactRetention? Retention { get; private set; }
 
     public void Start()
     {
         lock (_gate)
         {
-            if (!options.IsValid || _closing || _workers != null) throw new InvalidOperationException();
-            _workers = Task.WhenAll(Enumerable.Range(0, options.MaxConcurrentWorkflows).Select(_ => ProcessAsync()));
+            if (!options.IsValid || artifactOptions?.IsValid == false || _closing || _started || _workers != null)
+                throw new InvalidOperationException();
+            _started = true;
+        }
+        var acquired = false;
+        try
+        {
+            store?.Initialize();
+            acquired = store != null;
+            lock (_gate)
+            {
+                if (_closing) throw new InvalidOperationException();
+                if (store != null)
+                {
+                    Retention = new(store, artifactOptions ?? new(), clock, Report);
+                    _cleanup = Retention.RunAsync(_shutdown.Token);
+                }
+                _workers = Task.WhenAll(Enumerable.Range(0, options.MaxConcurrentWorkflows).Select(_ => ProcessAsync()));
+            }
+        }
+        catch
+        {
+            if (acquired) store!.Dispose();
+            lock (_gate) _started = false;
+            throw;
         }
     }
 
     public Result<IExecutionHandle> Submit(WorkflowDefinition definition, CancellationToken cancellationToken = default)
     {
+        return Submit(new WorkflowExecutionRequest(definition, JsonValues.Empty), cancellationToken);
+    }
+
+    public Result<IExecutionHandle> Submit(WorkflowExecutionRequest request, CancellationToken cancellationToken = default)
+    {
+        var definition = request.Definition;
+        var maxErrors = (limits ?? new WorkflowLimits()).MaxValidationErrors;
+        var parameters = RuntimeParameters.Resolve(request, options, maxErrors, cancellationToken);
+        if (parameters.IsFailure) return Result<IExecutionHandle>.Failure(parameters.Errors);
         var plan = planner.Plan(definition, cancellationToken);
         if (plan.IsFailure) return Result<IExecutionHandle>.Failure(plan.Errors);
         lock (_gate)
@@ -35,10 +73,10 @@ public sealed class ExecutionManager(IWorkflowPlanner planner, ExecutionOptions 
                 return Result<IExecutionHandle>.Failure(new ValidationError("unavailable", "Execution is stopped.", "$"));
             if (_pending.Count >= options.MaxQueuedWorkflows)
                 return Result<IExecutionHandle>.Failure(new ValidationError("queue_full", "Execution queue is full.", "$"));
-            var run = new Coordinator(definition, plan.Value, clock, inputs, handlers, Report);
+            var run = new Coordinator(definition, plan.Value, clock, inputs, handlers, Report, parameters.Value, options, maxErrors, store, Retention);
             _pending.AddLast(run);
             _available.TrySetResult();
-            return Result<IExecutionHandle>.Success(run);
+            return Result<IExecutionHandle>.Success(run.Handle);
         }
     }
 
@@ -68,7 +106,15 @@ public sealed class ExecutionManager(IWorkflowPlanner planner, ExecutionOptions 
         finally { Dispose(node.Value); }
     }
 
-    public Task StopAsync()
+    public async Task StopAsync()
+    {
+        var workers = DrainAsync();
+        await _shutdown.CancelAsync().ConfigureAwait(false);
+        try { await Task.WhenAll(workers, _cleanup).ConfigureAwait(false); }
+        finally { store?.Dispose(); }
+    }
+
+    private Task DrainAsync()
     {
         lock (_gate)
         {
@@ -144,6 +190,7 @@ public sealed class ExecutionManager(IWorkflowPlanner planner, ExecutionOptions 
         }
         finally
         {
+            Retention?.Drain();
             try { if (run.Cancellation != null) await run.Cancellation.ConfigureAwait(false); }
             catch (Exception ex) { Report(id, "cancellation_callback:" + ex.GetType().Name); }
             finally { Dispose(run); }

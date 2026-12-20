@@ -2,6 +2,20 @@
 
 ## Latest handoff
 
+### 2026-12-21 - Step 2.5 Batch C
+
+Started at b661964 on feature/runtime-data-flow. Added ExecutionHandle to avoid retaining the coordinator through completed handles. ArtifactRetention tracks only completed ownership keys, orders equal timestamps by completion sequence and retries failed deletions on scheduled sweeps. Added controlled-time expiration, transformation, active isolation, cancellation, quota recovery and startup tests. Updated the [runtime guide](../design/runtime-data-flow.md), architecture, roadmap, setup, index and ADRs 0006 through 0008.
+
+Review identified dictionary-order dependence in the partial commit test and possible loss of diagnostics when a failed write also fails cleanup. Commit now visits sorted UUIDs and failed staging checks pending deletion. IsolatedFactory uses host settings so tests exercise configuration binding. Initial Batch C checks passed 69 unit and 109 integration cases. Further checks passed 71 and 112. Final dotnet restore FlowEngine.sln, dotnet build FlowEngine.sln -c Release --no-restore, dotnet test FlowEngine.sln -c Release --no-build and dotnet format FlowEngine.sln --verify-no-changes --no-restore passed with 71 unit and 118 integration cases, no failures, skips, warnings or errors. git diff --check passed. Reviewed git status --short, untracked files, local links and example tests. No release or hosted CI actions. Storage is ephemeral and requires a private local root. No known blockers. Next is Phase 2B Step 2.6 failure handling refinement.
+
+### 2026-12-21 - Step 2.5 Batch B
+
+Started at b661964 on feature/runtime-data-flow. Added ArtifactReference, ITaskArtifacts, AttemptArtifacts and FileSystemArtifactStore. The ownership marker doubles as an exclusive lock. Flat UUID pairs remove the need for task path segments. Storage charges active writes through successful deletion. Attempt cleanup closes readers and retains staged ownership through scope disposal. Tested partial commit compensation, link rejection and isolated hosting. No build or test regressions. Ran the Batch A format, Release build, test and formatting verification commands again. Passed 69 unit and 103 integration cases with no skips, warnings or errors. Completed files currently remain until restart. Next add timed and count-based eviction, cleanup retry and end-to-end coverage in Batch C.
+
+### 2026-12-21 - Step 2.5 Batch A
+
+Started at b661964 on feature/runtime-data-flow. Baseline restore, Release build, tests (56 unit and 83 integration) and format verification passed. Saved the approved specification and adjusted the ignore rule that hid it. ExecutionManager resolves immutable parameters before admission. RuntimeInputs projects successful task snapshots. Payload counts compact JSON before dispatch and publication. Updated the obsolete unsupported_binding expectation and disposal count. Ran dotnet format FlowEngine.sln --no-restore, dotnet build FlowEngine.sln -c Release --no-restore, dotnet test FlowEngine.sln -c Release --no-build and dotnet format FlowEngine.sln --verify-no-changes --no-restore. All passed with 69 unit and 91 integration cases, no skips, warnings or errors. Next implement staged artifact storage and authorization in Batch B. No blockers.
+
 ### 2026-12-19 - PR 3 pre-merge hardening
 
 Started at 2ff8228 on feature/execution-engine-core with a clean tree. Restore and Release build passed. Baseline tests passed 54 unit and 69 integration cases. Split aggregate files by responsibility, centralized friend assemblies and retained namespaces and project boundaries. Hardened worker recovery, cancellation ordering, disposal diagnostics, domain validation and plan consistency. See the [runtime design](../design/phase-02-execution-engine.md).

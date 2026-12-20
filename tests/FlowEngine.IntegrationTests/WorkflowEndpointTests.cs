@@ -6,7 +6,7 @@ using Newtonsoft.Json.Linq;
 
 namespace FlowEngine.IntegrationTests;
 
-public class WorkflowEndpointTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class WorkflowEndpointTests(IsolatedFactory factory) : IClassFixture<IsolatedFactory>
 {
     private const string _route = "/api/v1/workflows/";
     private const string _minimal = """{"schemaVersion":1,"version":2,"id":"w","name":"W","tasks":[{"id":"a","name":"A","type":"custom.task"}]}""";
@@ -189,6 +189,16 @@ public class WorkflowEndpointTests(WebApplicationFactory<Program> factory) : ICl
         Assert.Null(content.Headers.ContentLength);
         using var response = await client.PostAsync(_route + "plan", content);
         Assert.Equal(expected, (int)response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("MaxRuntimeJsonDepth")]
+    [InlineData("Artifacts:MaxTotalArtifactBytes")]
+    [InlineData("Artifacts:TransferBufferBytes")]
+    public void InvalidRuntimeLimitsFailAtStartup(string setting)
+    {
+        using var host = factory.WithWebHostBuilder(b => b.UseSetting("Execution:" + setting, "0"));
+        Assert.Throws<Microsoft.Extensions.Options.OptionsValidationException>(() => host.CreateClient());
     }
 
     [Fact]

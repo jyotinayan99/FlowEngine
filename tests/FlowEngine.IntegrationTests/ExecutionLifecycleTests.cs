@@ -1,5 +1,6 @@
 using FlowEngine.Application.Execution;
 using FlowEngine.Domain.Execution;
+using FlowEngine.Domain.Validation;
 using FlowEngine.Domain.Workflows;
 using FlowEngine.Engine.Execution;
 using FlowEngine.Engine.Planning;
@@ -38,10 +39,11 @@ public sealed class ExecutionLifecycleTests
             if (Interlocked.Decrement(ref _clockFailures) >= 0) throw new InvalidOperationException();
             return DateTimeOffset.UnixEpoch;
         }
-        public JsonValues? Resolve(WorkflowTask task)
+        public Result<JsonValues> Resolve(WorkflowTask task, JsonValues parameters, ITaskOutputs outputs,
+            ExecutionOptions options, int maxErrors, CancellationToken token)
         {
             Preparing?.Invoke();
-            return new LiteralInputs().Resolve(task);
+            return new RuntimeInputs().Resolve(task, parameters, outputs, options, maxErrors, token);
         }
 
         public async ValueTask<HandlerLease?> ResolveAsync(string type)
@@ -199,7 +201,7 @@ public sealed class ExecutionLifecycleTests
         var dependency = new Dependency();
         await using var provider = new ServiceCollection().AddScoped(_ => dependency)
             .AddFlowEngineTasks(t => t.Register<BrokenHandler>("test.run")).BuildServiceProvider(true);
-        var manager = new ExecutionManager(new DagWorkflowPlanner(), new(), TimeProvider.System, new LiteralInputs(),
+        var manager = new ExecutionManager(new DagWorkflowPlanner(), new(), TimeProvider.System, new RuntimeInputs(),
             provider.GetRequiredService<IHandlerRegistry>(), (_, _) => { });
         manager.Start();
         try

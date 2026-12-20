@@ -1,4 +1,4 @@
-# Phase 2A execution engine
+# Phase 2 execution engine
 
 Steps 2.1 through 2.4 are the first internal milestone toward v0.2.0. See [ADR 0005](../adr/0005-in-memory-execution.md) and the [architecture](../architecture/overview.md).
 
@@ -14,9 +14,9 @@ The Execution configuration section defaults to MaxConcurrentWorkflows of 3 and 
 
 Roots enter an ordinal priority queue. Each terminal event visits direct successors once. A remaining count and an unsuccessful flag suffice for both triggers. A failed parent leaves a join pending until its last parent finishes. Then allSucceeded blocks the join and allCompleted permits preparation. Blocked events propagate iteratively. Scheduling takes O(E + V log V) time and O(V + E) space excluding payloads and snapshots.
 
-Each dispatched task gets one UUIDv7 attempt numbered 1. Literal inputs and named JSON outputs use defensive copies. Parameter and task-output bindings fail with unsupported_binding before dispatch, even for allCompleted. Typed handlers validate configuration inside the attempt. Handler authors must return safe messages. Unexpected exceptions log the execution ID and exception type only.
+Each dispatched task gets one UUIDv7 attempt numbered 1. Literal, parameter and task-output inputs resolve before dispatch. Missing values fail preparation even for allCompleted. [Runtime data flow](runtime-data-flow.md) describes the request overload, budgets and artifact capabilities. Typed handlers validate configuration inside the attempt. Handler authors must return safe messages. Unexpected exceptions log the execution ID and exception type only.
 
-Completion requires terminal tasks and no active handler. An exhausted queue with unfinished tasks yields execution_invariant. Independent branches continue after failure. Results live only as long as callers retain them. Phase 2B must define runtime binding, output retention and built-in handlers.
+Completion requires terminal tasks and no active handler. An exhausted queue with unfinished tasks yields execution_invariant. Independent branches continue after failure. Results live only as long as callers retain them. Completed artifacts have a separate temporary retention policy. Execution history and production handlers remain deferred.
 
 ## State and publication rules
 

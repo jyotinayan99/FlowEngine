@@ -1,6 +1,6 @@
 # Development roadmap
 
-v0.1.0 delivered items 1 through 4. [Phase 2A](../design/phase-02-execution-engine.md) implements sequential execution and in-memory state plus failure handling and cooperative cancellation from items 5 and 7 through 9. Phase 2B still needs binding and output design and built-in handlers. Phase 2 and v0.2.0 remain open.
+v0.1.0 delivered items 1 through 4. [Phase 2A](../design/phase-02-execution-engine.md) implements sequential execution and in-memory state plus failure handling and cooperative cancellation from items 5 and 7 through 9. Phase 2B [Step 2.5](../design/runtime-data-flow.md) adds typed submission, named output binding, inline budgets and temporary artifacts. Phase 2 and v0.2.0 remain open.
 
 ## Original sequence
 
@@ -26,4 +26,4 @@ The order is directional rather than a commitment to a specific release plan. In
 
 ## Phase 2A hardening
 
-Worker recovery, cancellation ordering, scope cleanup and plan consistency checks are implemented locally. Phase 2B still needs parameter and task-output resolution, output retention rules and built-in handler design. Parallel dispatch, persistence, retries and timeouts are deferred.
+Worker recovery, cancellation ordering, scope cleanup and plan consistency checks are implemented locally. Next is Step 2.6 failure handling refinement. Broader cancellation policy, execution history, execution HTTP routes and built-in handlers follow in Steps 2.7 through 2.10. Parallel dispatch, persistence, retries and timeouts are deferred.
