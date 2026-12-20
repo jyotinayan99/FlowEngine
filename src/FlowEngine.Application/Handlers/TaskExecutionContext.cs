@@ -5,4 +5,4 @@ using Newtonsoft.Json.Linq;
 namespace FlowEngine.Application.Execution;
 
 public sealed record TaskExecutionContext(Guid WorkflowExecutionId, Guid TaskExecutionId, Guid AttemptId,
-    string WorkflowId, int WorkflowVersion, string TaskId, string TaskType, int AttemptNumber, JToken Configuration, JsonValues Inputs);
+    string WorkflowId, int WorkflowVersion, string TaskId, string TaskType, int AttemptNumber, JToken Configuration, JsonValues Inputs, ITaskArtifacts Artifacts);

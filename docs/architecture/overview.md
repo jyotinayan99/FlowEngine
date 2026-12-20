@@ -5,10 +5,10 @@ FlowEngine is a .NET 10 modular monolith. One API process maps JSON into an immu
 | Project | Responsibility | Direct project references |
 |---|---|---|
 | Contracts | HTTP request and response DTOs | None |
-| Domain | Definitions, binding variants, execution snapshots, transitions and validation results | None |
-| Application | Planner, execution and handler interfaces, limits and immutable plans | Domain |
-| Engine | Graph construction, planning, scheduling, coordination and admission | Application, Domain |
-| Infrastructure | Keyed handler registration and scoped resolution | Application, Domain |
+| Domain | Definitions, binding variants, artifact identities, execution snapshots, transitions and validation results | None |
+| Application | Planner, execution and handler and storage interfaces, limits and immutable plans | Domain |
+| Engine | Graph construction, planning, scheduling, admission, data flow, publication and retention | Application, Domain |
+| Infrastructure | Keyed handler registration, scoped resolution and filesystem artifacts | Application, Domain |
 | Api | Controllers, mapping, configuration, logging and composition | Contracts, Application, Engine, Infrastructure |
 
 ## Request lifecycle
@@ -29,7 +29,7 @@ Controllers log trace ID, validated workflow identity, counts, outcome and elaps
 
 ## Internal execution
 
-The host starts one workflow manager. Internal callers can submit definitions independently of HTTP requests. Each run owns its plan, scheduler and task snapshots. See the [runtime design](../design/phase-02-execution-engine.md) and [execution decisions](../adr/0005-in-memory-execution.md).
+The host starts one workflow manager. Internal callers can submit definitions independently of HTTP requests. Each run owns its plan, scheduler, resolved parameters, artifact catalogue and task snapshots. See the decisions on [immutable publication](../adr/0006-runtime-publication.md), [hybrid transfer](../adr/0007-hybrid-transfer.md) and [staged storage](../adr/0008-ephemeral-artifacts.md). See the [runtime design](../design/phase-02-execution-engine.md) and [execution decisions](../adr/0005-in-memory-execution.md).
 
 See [solution boundaries](../adr/0001-initial-solution-boundaries.md), [domain decisions](../adr/0002-workflow-definitions.md), [graph decisions](../adr/0003-effective-graph.md) and [HTTP decisions](../adr/0004-workflow-api.md).
 

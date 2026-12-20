@@ -6,5 +6,13 @@ public sealed class ExecutionOptions
 {
     public int MaxConcurrentWorkflows { get; init; } = 3;
     public int MaxQueuedWorkflows { get; init; } = 100;
-    public bool IsValid => MaxConcurrentWorkflows > 0 && MaxQueuedWorkflows > 0;
+    public long MaxRuntimeParameterBytes { get; init; } = 8388608;
+    public long MaxTaskInputBytes { get; init; } = 8388608;
+    public long MaxTaskOutputBytes { get; init; } = 4194304;
+    public long MaxExecutionOutputBytes { get; init; } = 67108864;
+    public int MaxOutputsPerTask { get; init; } = 128;
+    public int MaxRuntimeJsonDepth { get; init; } = 64;
+    public bool IsValid => MaxRuntimeParameterBytes > 0 && MaxTaskInputBytes > 0 && MaxTaskOutputBytes > 0 &&
+        MaxExecutionOutputBytes > 0 && MaxOutputsPerTask > 0 && MaxRuntimeJsonDepth > 0 &&
+        MaxConcurrentWorkflows > 0 && MaxQueuedWorkflows > 0;
 }

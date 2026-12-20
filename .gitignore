@@ -1,7 +1,7 @@
 # .NET build outputs
 **/bin/
 **/obj/
-artifacts/
+/artifacts/
 TestResults/
 *.trx
 *.coverage
@@ -24,7 +24,8 @@ Thumbs.db
 
 # Local specifications, notes and implementation logs
 /AGENTS.md
-/AGENTS/
+/AGENTS/*
+!/AGENTS/phase-02-step-05-specification.md
 /docs/implementation/
 /docs/design/README.md
 /docs/roadmap/README.md

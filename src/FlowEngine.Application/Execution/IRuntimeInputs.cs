@@ -1,14 +1,11 @@
 using FlowEngine.Domain.Execution;
+using FlowEngine.Domain.Validation;
 using FlowEngine.Domain.Workflows;
 
 namespace FlowEngine.Application.Execution;
 
 public interface IRuntimeInputs
 {
-    JsonValues? Resolve(WorkflowTask task);
-    JsonValues? Resolve(WorkflowTask task, CancellationToken token)
-    {
-        token.ThrowIfCancellationRequested();
-        return Resolve(task);
-    }
+    Result<JsonValues> Resolve(WorkflowTask task, JsonValues parameters, ITaskOutputs outputs,
+        ExecutionOptions options, int maxErrors, CancellationToken token);
 }

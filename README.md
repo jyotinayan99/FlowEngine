@@ -4,9 +4,9 @@ FlowEngine is a modular, API-first workflow orchestration engine built with .NET
 
 [Run locally](docs/getting-started.md) · [Workflow reference](docs/workflows.md) · [Examples](examples/) · [Architecture](docs/architecture/overview.md)
 
-## Current milestone — v0.1.0
+## Released milestone — v0.1.0
 
-**Active development.** FlowEngine currently validates workflows and plans their dependencies in memory. Each request is stateless. The [Phase 2A core](docs/design/phase-02-execution-engine.md) supports in-process sequential execution with explicitly registered handlers. The HTTP API still only validates and plans. There are no production handlers or persistent runs.
+**Phase 2 and v0.2.0 are in development.** FlowEngine currently validates workflows and plans their dependencies in memory. Each request is stateless. The [Phase 2A core](docs/design/phase-02-execution-engine.md) supports in-process sequential execution with explicitly registered handlers. The HTTP API still only validates and plans. There are no production handlers or persistent runs.
 
 ### How planning works
 
@@ -36,7 +36,6 @@ FlowEngine infers dependencies from task inputs and combines them with explicit 
 ### Upcoming capabilities
 
 - Parallel task execution.
-- An extensible registry for task handlers.
 - Durable workflow and task state.
 - Persistent workflow definitions and execution history.
 - Failure recovery, retries and scheduling.
@@ -48,4 +47,4 @@ FlowEngine infers dependencies from task inputs and combines them with explicit 
 
 ## Execution core development
 
-The [Phase 2A runtime](docs/design/phase-02-execution-engine.md) accepts literal inputs. Parameter and task-output bindings remain Phase 2B work. Cancellation is cooperative and task failure takes precedence. The [local test guide](docs/getting-started.md) covers the Release checks. GitHub Actions targets the generated pull request merge commit using SHA-256 aware checkout.
+The in-process [execution engine](docs/design/phase-02-execution-engine.md) resolves typed parameters, literals and named task outputs. [Step 2.5](docs/design/runtime-data-flow.md) adds bounded inline JSON and streamed, temporary filesystem artifacts. The host requires exclusive access to a dedicated [local storage directory](docs/getting-started.md#local-artifact-storage). Cancellation is cooperative and task failure takes precedence. The [local test guide](docs/getting-started.md) covers the Release checks. GitHub Actions targets the generated pull request merge commit using SHA-256 aware checkout.

@@ -31,7 +31,7 @@ public sealed class ExecutionTests : IAsyncDisposable
     private ExecutionManager Start(IWorkflowPlanner planner, int workers = 2, int capacity = 1, TimeProvider? clock = null)
     {
         var manager = new ExecutionManager(planner, new() { MaxConcurrentWorkflows = workers, MaxQueuedWorkflows = capacity },
-            clock ?? TimeProvider.System, new LiteralInputs(), _provider.GetRequiredService<IHandlerRegistry>(), (_, _) => { });
+            clock ?? TimeProvider.System, new RuntimeInputs(), _provider.GetRequiredService<IHandlerRegistry>(), (_, _) => { });
         manager.Start();
         return manager;
     }
@@ -113,16 +113,17 @@ public sealed class ExecutionTests : IAsyncDisposable
         Assert.Equal(W.Failed, final.Status);
         Assert.Equal(T.Blocked, final.Tasks["c"].Status);
         Assert.Empty(final.Tasks["c"].Attempts);
-        Assert.Equal("unsupported_binding", final.Tasks["e"].Failure!.Code);
-        Assert.Empty(final.Tasks["e"].Attempts);
+        Assert.Equal(T.Succeeded, final.Tasks["e"].Status);
+        Assert.Single(final.Tasks["e"].Attempts);
         Assert.Equal("d", (await Started()).TaskId);
+        Assert.Equal("d", (string?)(await Started()).Inputs.Read()["arg"]["name"]);
         var values = (await Started()).Inputs;
         values.Read()["arg"]["x"] = 2;
         Assert.Equal(1, (int)values.Read()["arg"]["x"]!);
         var outputs = final.Tasks["z"].Outputs!;
         outputs.Read()["data"]["name"] = "changed";
         Assert.Equal("z", (string?)outputs.Read()["data"]["name"]);
-        Assert.Equal(4, _disposed);
+        Assert.Equal(5, _disposed);
         Assert.Equal(T.Pending, before.Tasks["c"].Status);
     }
 

@@ -9,8 +9,8 @@ using Newtonsoft.Json.Linq;
 
 namespace FlowEngine.IntegrationTests;
 
-public sealed class WorkflowApiTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class WorkflowApiTests(IsolatedFactory factory)
+    : IClassFixture<IsolatedFactory>
 {
     [Fact]
     public async Task Health_ReturnsOk()
