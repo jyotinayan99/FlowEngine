@@ -16,7 +16,7 @@ internal sealed class HandlerRegistry(IServiceScopeFactory factory) : IHandlerRe
         catch (Exception resolution)
         {
             try { await scope.DisposeAsync(); }
-            catch (Exception cleanup) { throw new AggregateException(resolution, cleanup); }
+            catch (Exception cleanup) { throw new HandlerResolutionCleanupException(resolution, cleanup); }
             throw;
         }
         await scope.DisposeAsync();

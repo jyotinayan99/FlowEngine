@@ -31,13 +31,13 @@ internal static class RuntimeParameters
             else if (!WorkflowParameterDefinition.Matches(parameter.Type, value))
                 errors.Add(new("parameter_type_mismatch", "Parameter type mismatch.", path));
             else values.Add(name, value);
-            if (errors.Count == maxErrors) break;
+            if (errors.Count > maxErrors) break;
         }
         // Without defaults both budgets measure the same collection on successful submission.
-        if (errors.Count < maxErrors && (!Payload.TryMeasure(supplied, options.MaxRuntimeParameterBytes, options.MaxRuntimeJsonDepth, token, out _) ||
+        if (errors.Count <= maxErrors && (!Payload.TryMeasure(supplied, options.MaxRuntimeParameterBytes, options.MaxRuntimeJsonDepth, token, out _) ||
             values.Count > supplied.Count && !Payload.TryMeasure(values, options.MaxRuntimeParameterBytes, options.MaxRuntimeJsonDepth, token, out _)))
             errors.Add(new("runtime_parameter_limit_exceeded", "Invalid or oversized parameters.", "/parameters"));
-        if (errors.Count > 0) return Result<JsonValues>.Failure(errors);
+        if (errors.Count > 0) return Result<JsonValues>.Failure(errors, maxErrors, FailureStage.Submission);
         return Result<JsonValues>.Success(values.Count == supplied.Count ? request.Parameters : new(values));
     }
 }

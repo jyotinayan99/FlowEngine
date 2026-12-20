@@ -3,6 +3,7 @@ using FlowEngine.Application.Workflows;
 using FlowEngine.Domain.Execution;
 using FlowEngine.Domain.Validation;
 using FlowEngine.Domain.Workflows;
+using S = FlowEngine.Domain.Execution.FailureStage;
 using T = FlowEngine.Domain.Execution.TaskExecutionStatus;
 using W = FlowEngine.Domain.Execution.WorkflowExecutionStatus;
 
@@ -13,11 +14,11 @@ internal sealed class Coordinator(WorkflowDefinition definition, ExecutionPlan p
     ExecutionOptions options, int maxErrors, IArtifactStore? store, ArtifactRetention? retention) : ITaskOutputs
 {
     private readonly Dictionary<Guid, ArtifactReference> _published = [];
+    private sealed class OrchestrationException : InvalidOperationException;
     private long _publishedBytes;
     bool ITaskOutputs.TryGetOutputs(string taskId, out JsonValues? values)
     {
-        var producer = State.Tasks[taskId];
-        if (producer.CompletedAtUtc == null) throw new InvalidOperationException();
+        if (!State.Tasks.TryGetValue(taskId, out var producer) || producer.CompletedAtUtc == null) throw new OrchestrationException();
         values = producer.Outputs;
         return values != null;
     }
@@ -26,6 +27,7 @@ internal sealed class Coordinator(WorkflowDefinition definition, ExecutionPlan p
     private WorkflowExecution State { get => Handle.State; set => Handle.State = value; }
     internal WorkflowExecution Snapshot => Handle.Snapshot;
     private ExecutionFailure? _failure;
+    private S _stage = S.Unknown;
     internal CancellationTokenSource Stop { get; } = new();
     internal Task? Cancellation { get; private set; }
     internal void RequestStop()
@@ -42,19 +44,47 @@ internal sealed class Coordinator(WorkflowDefinition definition, ExecutionPlan p
         return _last < State.CreatedAtUtc ? State.CreatedAtUtc : _last;
     }
 
+    private ExecutionFailure DependencyFailure(string id)
+    {
+        // Planner adjacency is ordinal. Visit direct parents once at trigger evaluation.
+        var details = System.Collections.Immutable.ImmutableArray.CreateBuilder<DependencyFailure>();
+        var count = 0;
+        foreach (var parent in plan.Dependencies[id])
+        {
+            var status = State.Tasks[parent].Status;
+            if (status == T.Succeeded) continue;
+            count++;
+            if (details.Count < options.MaxDependencyFailureDetails) details.Add(new(parent, status));
+        }
+        return new("dependency_failed", "A prerequisite did not succeed.", S.Scheduling)
+        { Dependencies = details.ToImmutable(), UnsuccessfulPredecessorCount = count };
+    }
+
+    private ExecutionFailure? HandlerFailure(TaskExecutionResult? result)
+    {
+        if (result == null || result.Failure?.Code.Length > options.MaxFailureCodeLength)
+            return new("invalid_result", "Invalid handler result.", S.HandlerExecution);
+        var failure = result.Failure;
+        var length = options.MaxFailureMessageLength;
+        if (failure == null || failure.Message.Length <= length) return failure;
+        if (char.IsHighSurrogate(failure.Message[length - 1])) length--;
+        return failure with { Message = length == 0 ? "…" : failure.Message[..length] };
+    }
+
     private void Set(string id, T status, ExecutionFailure? failure = null, JsonValues? outputs = null)
     {
-        if (status == T.Blocked) failure = new("dependency_failed", "A prerequisite did not succeed.");
+        if (status == T.Blocked) failure = DependencyFailure(id);
         var now = Now();
         if (status == T.Running) Stop.Token.ThrowIfCancellationRequested();
         var next = State.Tasks[id].Move(status, now, failure, outputs);
-        if (status == T.Failed) _failure ??= failure;
+        if (status == T.Failed) _failure ??= failure! with { SourceTaskId = id };
         State = State with { Tasks = State.Tasks.SetItem(id, next) };
     }
 
     internal async Task RunAsync()
     {
         if (Stop.IsCancellationRequested) return;
+        _stage = S.Scheduling;
         var started = Now();
         if (Stop.IsCancellationRequested) return;
         State = State.Move(W.Running, started);
@@ -65,13 +95,15 @@ internal sealed class Coordinator(WorkflowDefinition definition, ExecutionPlan p
         {
             var id = scheduler.Next();
             await DispatchAsync(tasks[id], Stop.Token);
+            _stage = S.Scheduling;
             if (!Stop.IsCancellationRequested) scheduler.Notify(id, State.Tasks[id].Status);
         }
     }
 
     internal void FailOrchestration(Exception ex)
     {
-        _failure = new("execution_invariant", "Execution could not advance safely.");
+        var invariant = new ExecutionFailure("execution_invariant", "Execution could not advance safely.", _stage);
+        _failure = _failure == null ? invariant : invariant.WithRelated(_failure, options.MaxRelatedFailures);
         log(State.ExecutionId, "orchestration:" + ex.GetType().Name);
     }
 
@@ -88,7 +120,9 @@ internal sealed class Coordinator(WorkflowDefinition definition, ExecutionPlan p
         HandlerLease? lease = null;
         TaskExecutionResult? result = null;
         ExecutionFailure? failure = null;
-        var stage = "input_error";
+        void Capture(ExecutionFailure secondary) =>
+            failure = failure == null ? secondary : failure.WithRelated(secondary, options.MaxRelatedFailures);
+        _stage = S.InputResolution;
         try
         {
             token.ThrowIfCancellationRequested();
@@ -97,45 +131,53 @@ internal sealed class Coordinator(WorkflowDefinition definition, ExecutionPlan p
             if (values.IsFailure)
             {
                 var first = values.Errors[0];
-                Set(id, T.Failed, new(first.Code, first.Message) { Errors = values.Errors });
+                _stage = S.Scheduling;
+                Set(id, T.Failed, new(first.Code, first.Message, S.InputResolution)
+                {
+                    Errors = [.. values.Errors.Take(maxErrors)],
+                    ErrorsTruncated = values.ErrorsTruncated || values.Errors.Length > maxErrors
+                });
                 return;
             }
-            stage = "resolution_error";
+            _stage = S.HandlerResolution;
             lease = await handlers.ResolveAsync(task.Type, token);
             token.ThrowIfCancellationRequested();
             if (lease?.Handler == null)
             {
-                failure = new("unknown_handler", "No handler is registered for this task type.");
+                failure = new("unknown_handler", "No handler is registered for this task type.", _stage);
             }
             else
             {
                 var configuration = task.Configuration;
                 token.ThrowIfCancellationRequested();
+                _stage = S.Scheduling;
                 Set(id, T.Running);
-                stage = "handler_error";
+                _stage = S.HandlerExecution;
                 var attempt = State.Tasks[id].Attempts[0];
-                artifacts = new(State.ExecutionId, attempt.AttemptId, task, values.Value, _published, store, clock, token, log);
+                artifacts = new(State.ExecutionId, attempt.AttemptId, task, values.Value, _published, store, clock, token, log, retention);
                 result = await lease.Handler.ExecuteAsync(new(State.ExecutionId, attempt.TaskExecutionId, attempt.AttemptId,
                     definition.Id, definition.Version, id, task.Type, attempt.AttemptNumber, configuration, values.Value, artifacts), token);
-                failure = result == null ? new("invalid_result", "Handler returned no result.") : result.Failure;
+                failure = HandlerFailure(result);
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             // No result. Finalize cancellation only after releasing any acquired scope.
         }
-        catch (InvalidOperationException) when (stage == "input_error") { throw; }
-        catch (Exception ex)
+        catch (OrchestrationException) { throw; }
+        catch (Exception ex) when (_stage != S.Scheduling)
         {
-            log(State.ExecutionId, stage + ":" + ex.GetType().Name);
-            failure = new(stage, "Task preparation or execution failed.");
+            log(State.ExecutionId, _stage + ":" + ex.GetType().Name);
+            var code = _stage switch { S.InputResolution => "input_error", S.HandlerResolution => "resolution_error", _ => "handler_error" };
+            failure = new(code, "Task preparation or execution failed.", _stage);
+            if (_stage == S.HandlerResolution && ex is HandlerResolutionCleanupException)
+                Capture(new("cleanup_error", "Partial handler scope disposal failed.", S.HandlerCleanup));
         }
         finally
         {
             if (artifacts != null)
             {
-                var cleanup = await artifacts.CloseAsync();
-                failure ??= cleanup;
+                await artifacts.CloseAsync(Capture);
             }
             if (lease != null)
             {
@@ -143,32 +185,52 @@ internal sealed class Coordinator(WorkflowDefinition definition, ExecutionPlan p
                 catch (Exception ex)
                 {
                     log(State.ExecutionId, "cleanup_error:" + ex.GetType().Name);
-                    failure ??= new("cleanup_error", "Handler scope disposal failed.");
+                    Capture(new("cleanup_error", "Handler scope disposal failed.", S.HandlerCleanup));
                 }
             }
         }
+        _stage = S.OutputValidation;
         var succeeded = false;
         try
         {
             long bytes = 0;
             if (failure == null && result?.Outputs is { } outputs)
             {
-                if (outputs.Entries.Count > options.MaxOutputsPerTask || outputs.Entries.Keys.Any(k => !IdentifierValidator.IsValid(k)) ||
-                    !Payload.TryMeasure(outputs.Entries, options.MaxTaskOutputBytes, options.MaxRuntimeJsonDepth, default, out bytes))
-                    failure = new("task_output_limit_exceeded", "Invalid or oversized outputs.");
-                else failure = artifacts!.Select(outputs);
-                if (failure == null && bytes > options.MaxExecutionOutputBytes - _publishedBytes)
-                    failure = new("execution_output_limit_exceeded", "Execution output budget exceeded.");
+                try
+                {
+                    if (outputs.Entries.Count > options.MaxOutputsPerTask || outputs.Entries.Keys.Any(k => !IdentifierValidator.IsValid(k)) ||
+                        !Payload.TryMeasure(outputs.Entries, options.MaxTaskOutputBytes, options.MaxRuntimeJsonDepth, default, out bytes))
+                        failure = new("task_output_limit_exceeded", "Invalid or oversized outputs.", S.OutputValidation);
+                    else failure = artifacts!.Select(outputs);
+                    if (failure == null && bytes > options.MaxExecutionOutputBytes - _publishedBytes)
+                        failure = new("execution_output_limit_exceeded", "Execution output budget exceeded.", S.OutputValidation);
+                }
+                catch (Exception ex)
+                {
+                    log(State.ExecutionId, "invalid_result:" + ex.GetType().Name);
+                    failure = new("invalid_result", "Output validation failed.", S.OutputValidation);
+                }
             }
-            if (failure == null && result != null) failure = artifacts!.Commit(_published);
-            if (failure != null) Set(id, T.Failed, failure);
-            else if (result != null)
+            if (failure == null && result != null)
+            {
+                _stage = S.OutputPublication;
+                failure = artifacts!.Commit(_published);
+            }
+            if (failure != null || result == null)
+            {
+                // Rollback can turn a cancellation into a failure before the terminal write.
+                _stage = S.HandlerCleanup;
+                artifacts?.Complete(false, _published, Capture);
+                artifacts = null;
+                _stage = S.Scheduling;
+                Set(id, failure == null ? T.Cancelled : T.Failed, failure);
+            }
+            else
             {
                 Set(id, T.Succeeded, outputs: result.Outputs);
                 succeeded = true;
                 _publishedBytes += bytes;
             }
-            else Set(id, T.Cancelled);
         }
         finally
         {
@@ -180,14 +242,15 @@ internal sealed class Coordinator(WorkflowDefinition definition, ExecutionPlan p
     internal void Finish(bool cancelled)
     {
         if (Handle.Completion.IsCompleted) return;
+        _stage = S.ExecutionFinalization;
         if (cancelled && State.Status == W.Running) State = State.Move(W.Cancelling, Now());
         foreach (var task in State.Tasks.Values)
         {
             if (!cancelled && task.Status != T.Succeeded)
-                _failure ??= new("execution_invariant", "Incomplete execution.");
+                _failure ??= new("execution_invariant", "Incomplete execution.", S.ExecutionFinalization);
             if (task.Status == T.Running)
             {
-                _failure ??= new("execution_invariant", "Attempt did not finish.");
+                _failure ??= new("execution_invariant", "Attempt did not finish.", S.ExecutionFinalization);
                 Set(task.TaskId, T.Failed, _failure);
             }
             else if (task.CompletedAtUtc == null) Set(task.TaskId, T.Cancelled);

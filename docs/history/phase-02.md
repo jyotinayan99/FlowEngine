@@ -2,6 +2,18 @@
 
 Entries are newest first. Earlier next actions describe the state at the time. See [current status](../STATUS.md).
 
+### 2026-12-21 — Step 2.6 pre-merge hardening
+
+Started from the uncommitted Step 2.6 tree at ebe8b94. Coordinator now rolls back before cancellation publication and tracks the active orchestration stage. AttemptArtifacts preserves failed-write cleanup diagnostics and respects pending deletion. Updated execution and artifact architecture and extended RecoveryTests, ExecutionTests and ExecutionLifecycleTests. Two write tests initially observed cancellation before it reached the linked token. Explicit synchronization fixed the test double. Release verification used dotnet restore FlowEngine.sln, dotnet build FlowEngine.sln -c Release --no-restore, dotnet test FlowEngine.sln -c Release --no-build and dotnet format FlowEngine.sln --verify-no-changes --no-restore. Passed 77 unit and 140 integration tests with no failures, skips, warnings or errors. Repeated 16 focused cases three times. git diff --check passed and git status --short was reviewed. Windows only, with simulated deletion faults over isolated real storage. Next planned work is Step 2.7 cancellation refinement.
+
+### 2026-12-21 — Step 2.6 Batch B and final review
+
+Started at ebe8b94 with Batch A in the working tree. ExecutionManager now observes individual worker faults and shares shutdown ownership. Coordinator, AttemptArtifacts, ArtifactRetention and HandlerRegistry contain provider and cleanup failures. Added deterministic recovery, large graph and failure ordering tests, updated architecture and recorded [ADR 0009](../decisions/0009-failure-isolation.md). Review found an ambiguous aggregate exception from handler construction. A dedicated exception now identifies actual construction and cleanup errors. Initial Batch B passed 77 unit and 130 integration tests. Final dotnet restore FlowEngine.sln, dotnet build FlowEngine.sln -c Release --no-restore, dotnet test FlowEngine.sln -c Release --no-build and dotnet format FlowEngine.sln --verify-no-changes --no-restore passed with 77 unit and 135 integration tests, zero failures, skips, warnings or errors. git diff --check passed and git status --short was reviewed. Local Windows verification only. Cooperative shutdown still depends on handlers and callbacks settling. Next is Step 2.7 cancellation refinement.
+
+### 2026-12-21 — Step 2.6 Batch A
+
+Started at ebe8b94 on main. Baseline restore, Release build, tests (71 unit and 118 integration) and format verification passed. Extended ExecutionFailure, Result, handler results and Coordinator with classification, bounded secondary diagnostics, dependency details and derived counts. The sandbox canceled compilation. Reran dotnet format FlowEngine.sln --no-restore, dotnet build FlowEngine.sln -c Release --no-restore, dotnet test FlowEngine.sln -c Release --no-build and dotnet format FlowEngine.sln --verify-no-changes --no-restore outside it. Passed 77 unit and 120 integration cases without skips, warnings or errors. Manager fault handling and cleanup remain for Batch B.
+
 ### 2026-12-21 — Documentation consolidation
 
 Started at 378c1e1 on docs/restructure-project-documentation after Step 2.5 reached local main. Moved specifications, decisions, guides and history. Split architecture by responsibility and kept private files ignored. Corrected an overview extraction error using the original Git content. Restore, Release build, tests and format verification matched the Batch C baseline. No runtime changes. Next define Step 2.6 acceptance criteria.

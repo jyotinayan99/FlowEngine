@@ -173,6 +173,7 @@ public sealed partial class RuntimeTests : IHandlerRegistry, ITaskHandler, IAsyn
         _manager.Start();
         var flow = Flow(Node("a"), Node("b", From("a"), Param("y")));
         var failure = (await Run(flow)).Tasks["b"].Failure!;
+        Assert.True(failure.ErrorsTruncated);
         Assert.Equal("task_output_missing", failure.Code);
         Assert.Equal("/tasks/b/inputs/x", Assert.Single(failure.Errors).Path);
     }

@@ -16,3 +16,5 @@ Preserve fixed workers, single-writer coordination and keyed DI. Serialize cance
 ## Phase 2B
 
 [Step 2.5 runtime data flow and managed artifacts](step-02-05-runtime-data-flow.md) extends the original scope.
+
+[Step 2.6 failure handling](step-02-06-failure-handling.md) specifies diagnostic contracts, failure precedence and recovery boundaries.

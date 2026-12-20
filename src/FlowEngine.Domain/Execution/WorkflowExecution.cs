@@ -9,6 +9,8 @@ public sealed record WorkflowExecution(Guid ExecutionId, string WorkflowId, int 
     W Status, ImmutableDictionary<string, TaskExecution> Tasks, DateTimeOffset? StartedAtUtc = null,
     DateTimeOffset? CompletedAtUtc = null, ExecutionFailure? Failure = null)
 {
+    public ExecutionSummary Summary => new(Tasks.Values);
+
     internal static WorkflowExecution Create(WorkflowDefinition definition, DateTimeOffset now)
     {
         now = now.ToUniversalTime();

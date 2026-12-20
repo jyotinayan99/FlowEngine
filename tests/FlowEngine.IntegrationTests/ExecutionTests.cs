@@ -223,6 +223,8 @@ public sealed class ExecutionTests : IAsyncDisposable
         {
             var run = await manager.Submit(Flow(Node("a"))).Value.Completion.WaitAsync(_timeout);
             Assert.Equal("execution_invariant", run.Failure!.Code);
+            Assert.Equal(FailureStage.Scheduling, run.Failure.Stage);
+            Assert.Equal(FailureCategory.EngineInvariant, run.Failure.Category);
         }
         finally { await manager.StopAsync(); }
     }

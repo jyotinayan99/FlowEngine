@@ -10,7 +10,7 @@ Phase 1 is complete and released. Phase 2A is complete and merged. Phase 2B is i
 
 ## Last completed step
 
-Step 2.5 — Runtime Data Flow and Minimal Artifact Subsystem. Local main contains the implementation at `378c1e1`.
+Step 2.6 — Failure Handling Refinement. Verified locally in the uncommitted working tree.
 
 ## Active phase progress
 
@@ -18,8 +18,8 @@ Step 2.5 — Runtime Data Flow and Minimal Artifact Subsystem. Local main contai
 | --- | --- | --- |
 | 2.1–2.4 | Execution state, handlers, scheduling and admission | Merged |
 | 2.5 | Runtime data flow and temporary artifacts | Merged |
-| 2.6 | Failure handling refinement | Next |
-| 2.7 | Cancellation refinement | Planned |
+| 2.6 | Failure handling refinement | Complete locally |
+| 2.7 | Cancellation refinement | Next |
 | 2.8 | Execution repository | Planned |
 | 2.9 | Execution REST API | Planned |
 | 2.10 | Production built-in handlers | Planned |
@@ -28,7 +28,7 @@ Step 2.5 — Runtime Data Flow and Minimal Artifact Subsystem. Local main contai
 
 ## Implemented capabilities
 
-HTTP validation and deterministic planning. Internal execution supports bounded concurrent workflows, scoped handlers, typed parameters, named outputs, cooperative cancellation and quota-controlled temporary files.
+HTTP validation and deterministic planning. Internal execution supports bounded concurrent workflows, scoped handlers, typed parameters, named outputs, structured failure diagnostics, worker fault containment, cooperative cancellation and quota-controlled temporary files.
 
 ## Current limitations
 
@@ -36,7 +36,7 @@ Tasks run sequentially within each workflow. Execution has no public routes, dur
 
 ## Last verified revision and verification results
 
-2026-12-21, `378c1e1` on Windows. Restore, Release build and formatting verification passed. 71 unit and 118 integration tests passed (189 total). Zero failures, skips, warnings or errors. Matches the previous baseline. Hosted CI was not checked.
+2026-12-21, working tree based on `ebe8b94` on Windows. Restore, Release build and formatting verification passed. Passed 77 unit and 140 integration tests (217 total). Zero failures, skips, warnings or errors. The 16 focused pre-merge cases passed three consecutive runs. Hosted CI was not checked.
 
 ## Active blockers
 
@@ -44,8 +44,8 @@ None identified locally.
 
 ## Exact next action
 
-Define and approve Step 2.6 failure handling requirements and acceptance tests against existing failure and cancellation precedence before implementation.
+Step 2.7 — Cancellation Refinement. Agree scope and acceptance criteria before implementation.
 
 ## References
 
-[Phase 2 specification](specifications/phase-02/specification.md) · [Step 2.5](specifications/phase-02/step-02-05-runtime-data-flow.md) · [Execution engine](architecture/execution-engine.md) · [Architecture](architecture/overview.md)
+[Phase 2 specification](specifications/phase-02/specification.md) · [Step 2.5](specifications/phase-02/step-02-05-runtime-data-flow.md) · [Step 2.6](specifications/phase-02/step-02-06-failure-handling.md) · [Execution engine](architecture/execution-engine.md) · [Architecture](architecture/overview.md)

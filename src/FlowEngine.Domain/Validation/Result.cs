@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using FlowEngine.Domain.Execution;
 
 namespace FlowEngine.Domain.Validation;
 
@@ -26,6 +27,26 @@ public sealed class Result<T>
         _value = default;
         Errors = errors;
         IsSuccess = false;
+    }
+
+    public ExecutionFailure? Diagnostic { get; private init; }
+    public bool ErrorsTruncated { get; private init; }
+
+    public static Result<T> Failure(IEnumerable<ValidationError> errors, int limit, FailureStage stage, bool truncated = false)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+        using var iterator = errors.GetEnumerator();
+        var builder = ImmutableArray.CreateBuilder<ValidationError>();
+        while (builder.Count < limit && iterator.MoveNext()) builder.Add(iterator.Current);
+        truncated |= builder.Count == limit && iterator.MoveNext();
+        if (builder.Count == 0) throw new ArgumentException("Expected a failure.", nameof(errors));
+        var bounded = builder.ToImmutable();
+        var first = bounded[0];
+        return new(bounded)
+        {
+            ErrorsTruncated = truncated,
+            Diagnostic = new(first.Code, first.Message, stage) { Errors = bounded, ErrorsTruncated = truncated }
+        };
     }
 
     public bool IsSuccess { get; }
