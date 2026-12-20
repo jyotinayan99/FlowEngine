@@ -8,7 +8,7 @@ Large intermediate datasets can overwhelm the memory budget of a sequential work
 
 ## Decisions
 
-Count compact UTF-8 collections. Pass larger content explicitly through a streamed artifact and a reserved two-field JSON envelope. Authorize reads from declared producer bindings. See [runtime data flow](../design/runtime-data-flow.md).
+Count compact UTF-8 collections. Pass larger content explicitly through a streamed artifact and a reserved two-field JSON envelope. Authorize reads from declared producer bindings. See [runtime data flow](../architecture/runtime-data-flow.md).
 
 ## Consequences
 

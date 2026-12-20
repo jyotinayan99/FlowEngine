@@ -1,34 +1,36 @@
 # FlowEngine agent guide
 
-Start here when resuming work in this checkout. Read the current user request, then check `git status --short`, `git diff`, `git diff --cached` and `git log -5 --oneline`. Inspect relevant untracked files too. Preserve existing edits.
+## Before implementing
 
-## Find the context
+1. Read this guide and [current status](docs/STATUS.md).
+2. Read the relevant approved [phase specification](docs/specifications/phase-02/specification.md), substantial step requirements and [architecture](docs/architecture/overview.md). Consult the [documentation index](docs/README.md) and [phase history](docs/history/phase-02.md) for context.
+3. Run `git status --short`, `git diff`, `git diff --cached` and `git log -5 --oneline`. Inspect relevant untracked files, code and tests. Preserve existing edits.
+4. Verify scope against the request. Historical batch instructions apply to their original work. If scope is unclear, ask before starting new functionality.
 
-| Question | Where to look |
-| --- | --- |
-| What ships today? | [Project overview](README.md), [local setup](docs/getting-started.md) and [workflow contract](docs/workflows.md) |
-| What was planned? | Phase 1 specification (local AGENTS/phase-01-specification.md). Sections 46–48 cover tests and performance, 50–52 cover implementation batches and completion criteria. |
-| What has already been tried? | Implementation history (local docs/implementation/phase-01-progress.md). Read the latest handoff first, then relevant historical attempts. Check Git history for the actual changes. |
-| Why was it designed this way? | [Architecture](docs/architecture/overview.md) and the decision records linked there |
-| What might come next? | [Roadmap](docs/roadmap/README.md) and design notes (local docs/design/README.md). See the [Phase 2 specification](AGENTS/phase-02-specification.md) and [active handoff](docs/implementation/phase-02-progress.md) for Steps 2.1 through 2.4 and [Step 2.5](AGENTS/phase-02-step-05-specification.md). |
-| How can I reproduce behavior? | [HTTP requests](examples/FlowEngine.http), [schema](docs/schemas/workflow.v1.schema.json), unit tests and integration tests |
+## Boundaries
 
-## Current baseline
+Keep HTTP contracts independent of domain models. Preserve strict Newtonsoft.Json parsing, defensive token copies, ordinal graph ordering, structured diagnostics and cooperative cancellation. Stages visualize dependencies. Keep coordinator-owned publication, scoped handlers and isolated test storage. Never record credentials or sensitive payloads. Do not commit, push or deploy unless requested.
 
-Phase 2A adds internal execution. Phase 2B adds [runtime data flow and temporary artifacts](docs/design/runtime-data-flow.md). Use isolated artifact roots in tests. Read the Phase 2 handoff first. The Phase 1 HTTP boundary remains unchanged.
+## Verification
 
-Phase 1 implements stateless validation and deterministic planning on .NET 10. The v1 endpoints accept JSON definitions. They do not execute tasks or persist anything. The original Batch 0 stop instruction applied to the initial implementation. Do not restart completed batches.
+Follow the [setup guide](docs/guides/getting-started.md) and [CI workflow](.github/workflows/ci.yml). Build successfully before using --no-build.
 
-Trace requests from WorkflowsController through WorkflowDefinitionMapper and IWorkflowPlanner to DagWorkflowPlanner. Keep contract types independent of domain models. Preserve Newtonsoft.Json strict input rules, defensive JToken copies, ordinal graph ordering, cancellation and structured errors. Stages visualize dependencies. They do not define runtime barriers.
+```sh
+dotnet restore FlowEngine.sln
+dotnet build FlowEngine.sln -c Release --no-restore
+dotnet test FlowEngine.sln -c Release --no-build
+dotnet format FlowEngine.sln --verify-no-changes --no-restore
+git diff --check
+```
 
-## Continue work
+Check links and examples for documentation changes. Report actual failures and skipped checks.
 
-- Use the current request to select scope. Verify past claims against code and tests. If asked to resume without a task, look for an explicitly unfinished item in the latest handoff. If none exists, summarize the state and ask which outcome to pursue.
-- Follow the [build and test guide](docs/getting-started.md) and [CI workflow](.github/workflows/ci.yml). Build before using `--no-build`. Report failures, skipped checks and the actual results. For documentation changes, verify relative links and examples.
-- Keep public documentation consistent with the API. Keep Phase 1 history local. Track the Phase 2 specification and progress file. Do not commit, push or deploy unless requested.
-- After meaningful work, add a dated entry under Latest handoff in the active phase progress file, newest first. Record the task, starting revision, changes, failed approaches and causes, commands and outcomes, remaining blockers and next action. Never record credentials or request payloads containing secrets.
-- When a new phase is agreed, create its specification under `AGENTS/` and its attempt log under `docs/implementation/`. Update this index to point to both.
+## After implementing
 
-## Reusable prompt
+1. Verify the change and update the single repository-wide STATUS.md with the resulting state.
+2. Prepend a dated entry to the active phase history. Include starting revision, scope, files, problems, resolutions, commands, results, limitations and next action. Preserve older entries.
+3. Update architecture only for changed behavior or boundaries. Organize by subsystem. Add an ADR only for a meaningful decision.
+4. Update the single ROADMAP.md only for planning changes, CHANGELOG.md for user-facing changes and the root README only for material public description changes.
+5. Preserve approved specifications. Record any discovered problem and required deviation explicitly in the specification, decision record and history.
 
-> Read AGENTS.md, the latest handoff and the relevant plan sections. Check the working tree and current implementation before changing anything. Continue the requested task from the last verified state, run the relevant checks, and update the local handoff. My task is …
+Create one docs/specifications/phase-NN directory and one docs/history/phase-NN.md when a phase is agreed. Reserve separate specifications for substantial steps. Keep private Phase 1 material local. Avoid speculative files, per-step logs and duplicate summaries. Keep session history out of architecture and this guide.

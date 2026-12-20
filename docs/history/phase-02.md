@@ -1,10 +1,14 @@
-# Phase 2 progress
+# Phase 2 implementation history
 
-## Latest handoff
+Entries are newest first. Earlier next actions describe the state at the time. See [current status](../STATUS.md).
+
+### 2026-12-21 — Documentation consolidation
+
+Started at 378c1e1 on docs/restructure-project-documentation after Step 2.5 reached local main. Moved specifications, decisions, guides and history. Split architecture by responsibility and kept private files ignored. Corrected an overview extraction error using the original Git content. Restore, Release build, tests and format verification matched the Batch C baseline. No runtime changes. Next define Step 2.6 acceptance criteria.
 
 ### 2026-12-21 - Step 2.5 Batch C
 
-Started at b661964 on feature/runtime-data-flow. Added ExecutionHandle to avoid retaining the coordinator through completed handles. ArtifactRetention tracks only completed ownership keys, orders equal timestamps by completion sequence and retries failed deletions on scheduled sweeps. Added controlled-time expiration, transformation, active isolation, cancellation, quota recovery and startup tests. Updated the [runtime guide](../design/runtime-data-flow.md), architecture, roadmap, setup, index and ADRs 0006 through 0008.
+Started at b661964 on feature/runtime-data-flow. Added ExecutionHandle to avoid retaining the coordinator through completed handles. ArtifactRetention tracks only completed ownership keys, orders equal timestamps by completion sequence and retries failed deletions on scheduled sweeps. Added controlled-time expiration, transformation, active isolation, cancellation, quota recovery and startup tests. Updated the [runtime guide](../architecture/runtime-data-flow.md), architecture, roadmap, setup, index and ADRs 0006 through 0008.
 
 Review identified dictionary-order dependence in the partial commit test and possible loss of diagnostics when a failed write also fails cleanup. Commit now visits sorted UUIDs and failed staging checks pending deletion. IsolatedFactory uses host settings so tests exercise configuration binding. Initial Batch C checks passed 69 unit and 109 integration cases. Further checks passed 71 and 112. Final dotnet restore FlowEngine.sln, dotnet build FlowEngine.sln -c Release --no-restore, dotnet test FlowEngine.sln -c Release --no-build and dotnet format FlowEngine.sln --verify-no-changes --no-restore passed with 71 unit and 118 integration cases, no failures, skips, warnings or errors. git diff --check passed. Reviewed git status --short, untracked files, local links and example tests. No release or hosted CI actions. Storage is ephemeral and requires a private local root. No known blockers. Next is Phase 2B Step 2.6 failure handling refinement.
 
@@ -18,7 +22,7 @@ Started at b661964 on feature/runtime-data-flow. Baseline restore, Release build
 
 ### 2026-12-19 - PR 3 pre-merge hardening
 
-Started at 2ff8228 on feature/execution-engine-core with a clean tree. Restore and Release build passed. Baseline tests passed 54 unit and 69 integration cases. Split aggregate files by responsibility, centralized friend assemblies and retained namespaces and project boundaries. Hardened worker recovery, cancellation ordering, disposal diagnostics, domain validation and plan consistency. See the [runtime design](../design/phase-02-execution-engine.md).
+Started at 2ff8228 on feature/execution-engine-core with a clean tree. Restore and Release build passed. Baseline tests passed 54 unit and 69 integration cases. Split aggregate files by responsibility, centralized friend assemblies and retained namespaces and project boundaries. Hardened worker recovery, cancellation ordering, disposal diagnostics, domain validation and plan consistency. See the [runtime design](../architecture/execution-engine.md).
 
 [Run 50457120225](https://github.com/jyotinayan99/FlowEngine/actions/runs/50457120225) failed checkout with Git exit 128. The missing 64-digit value matched the advertised PR merge object on inspection. Checkout v4 recognized only 40-digit commit inputs. This supports a SHA-256 compatibility issue. Availability at failure time cannot be established. Switched to checkout v7 and setup-dotnet v6 with unchanged ref semantics and SDK. Hosted rerun remains pending.
 
@@ -26,7 +30,7 @@ Final dotnet restore FlowEngine.sln, dotnet build FlowEngine.sln -c Release --no
 
 ### 2026-12-19 - Phase 2A in-memory execution
 
-Started at 49d80cf on feature/execution-engine-core with a clean tree. Phase 1 (local phase-01-progress.md) delivered v0.1.0 validation and planning. See the [roadmap](../roadmap/README.md), [specification](../../AGENTS/phase-02-specification.md), [design](../design/phase-02-execution-engine.md) and [ADR 0005](../adr/0005-in-memory-execution.md).
+Started at 49d80cf on feature/execution-engine-core with a clean tree. Phase 1 (local phase-01.md) delivered v0.1.0 validation and planning. See the [roadmap](../ROADMAP.md), [specification](../specifications/phase-02/specification.md), [design](../architecture/execution-engine.md) and [ADR 0005](../decisions/0005-in-memory-execution.md).
 
 **Implemented** Steps 2.1 through 2.4 cover immutable execution state, explicit scoped handlers, literal inputs, isolated outputs, incremental trigger scheduling, bounded admission, cancellation and hosted shutdown. API references Infrastructure for composition. No execution endpoints.
 

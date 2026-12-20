@@ -8,7 +8,7 @@ Ready tasks need resolved values and callers can retain snapshots after completi
 
 ## Decisions
 
-Resolve parameters once at submission. Project successful task snapshots for named output lookup. The coordinator publishes a complete collection after scope cleanup. See [runtime data flow](../design/runtime-data-flow.md).
+Resolve parameters once at submission. Project successful task snapshots for named output lookup. The coordinator publishes a complete collection after scope cleanup. See [runtime data flow](../architecture/runtime-data-flow.md).
 
 ## Consequences
 

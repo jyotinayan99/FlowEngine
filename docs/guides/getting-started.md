@@ -1,6 +1,6 @@
 # Run FlowEngine locally
 
-[Project overview](../README.md) · [Workflow reference](workflows.md) · [JSON Schema](schemas/workflow.v1.schema.json)
+[Project overview](../../README.md) · [Workflow reference](workflows.md) · [JSON Schema](../schemas/workflow.v1.schema.json)
 
 Install the .NET 10 SDK and open a terminal in the repository root. No database, message broker or worker is required. The local API runs without authentication. Keep it on localhost.
 
@@ -15,14 +15,14 @@ Leave the API running. The default development profile listens at `http://localh
 
 ## 2. Validate a workflow
 
-Open a second terminal in the repository root. In Windows PowerShell, use `curl.exe` in place of `curl`. You can also open [FlowEngine.http](../examples/FlowEngine.http) in an HTTP client.
+Open a second terminal in the repository root. In Windows PowerShell, use `curl.exe` in place of `curl`. You can also open [FlowEngine.http](../../examples/FlowEngine.http) in an HTTP client.
 
 ```sh
 curl http://localhost:5080/health
 curl -H "Content-Type: application/json" --data-binary @examples/retail-workflow.json http://localhost:5080/api/v1/workflows/validate
 ```
 
-The health check should report `Healthy`. The [retail workflow](../examples/retail-workflow.json) should return HTTP 200 with this summary.
+The health check should report `Healthy`. The [retail workflow](../../examples/retail-workflow.json) should return HTTP 200 with this summary.
 
 ```json
 {
@@ -61,7 +61,7 @@ The two extraction tasks have no prerequisites. Merge depends on both. These sta
 curl -i -H "Content-Type: application/json" --data-binary @examples/invalid-cycle.json http://localhost:5080/api/v1/workflows/validate
 ```
 
-Expect HTTP 422 and a `GRAPH_CYCLE_DETECTED` error with the cycle path. For smaller valid examples, try [one task](../examples/minimal.json), [a chain](../examples/linear.json) or [parallel branches](../examples/parallel.json).
+Expect HTTP 422 and a `GRAPH_CYCLE_DETECTED` error with the cycle path. For smaller valid examples, try [one task](../../examples/minimal.json), [a chain](../../examples/linear.json) or [parallel branches](../../examples/parallel.json).
 
 ## API reference
 
@@ -75,7 +75,7 @@ Expect HTTP 422 and a `GRAPH_CYCLE_DETECTED` error with the cycle path. For smal
 
 ## Build and test
 
-Stop the API with Ctrl+C in the first terminal. After restoring dependencies, run the same checks as [GitHub Actions](../.github/workflows/ci.yml).
+Stop the API with Ctrl+C in the first terminal. After restoring dependencies, run the same checks as [GitHub Actions](../../.github/workflows/ci.yml).
 
 ```sh
 dotnet build FlowEngine.sln -c Release --no-restore
@@ -89,4 +89,4 @@ The ASP.NET Core host uses Newtonsoft.Json for workflow contracts. Tests use xUn
 
 At startup the host opens a dedicated directory under the current account's LocalApplicationData folder at `FlowEngine/artifacts`. For a separate instance or a machine without a local application data folder, set `Execution__Artifacts__Root` to a distinct absolute path before starting. Use an empty directory with private write access and no links or junctions. The host creates missing directories. Never point this setting at a shared data folder.
 
-A second host using the same directory fails startup. Stop the first instance before restarting. Startup removes abandoned managed files from a marked store. Keep valuable data elsewhere. See [runtime settings](design/runtime-data-flow.md#configuration) for quotas and expiry.
+A second host using the same directory fails startup. Stop the first instance before restarting. Startup removes abandoned managed files from a marked store. Keep valuable data elsewhere. See [runtime settings](../architecture/artifact-system.md#configuration) for quotas and expiry.

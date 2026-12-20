@@ -23,12 +23,9 @@ appsettings.*.Local.json
 Thumbs.db
 
 # Local specifications, notes and implementation logs
-/AGENTS.md
-/AGENTS/*
-!/AGENTS/phase-02-step-05-specification.md
-/docs/implementation/
-/docs/design/README.md
-/docs/roadmap/README.md
+/docs/specifications/phase-01/
+/docs/history/phase-01.md
+/docs/history/local-design-index.md
 
 # Editor state and generated reports
 .vscode/
