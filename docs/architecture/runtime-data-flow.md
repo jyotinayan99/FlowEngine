@@ -36,3 +36,7 @@ Settings below are positive. Byte limits include equality. Inline limits count c
 | MaxRuntimeJsonDepth | 64 |
 
 Submitted and default-expanded collections must both fit. task_input_limit_exceeded fails preparation. Invalid or oversized outputs yield task_output_limit_exceeded. execution_output_limit_exceeded fails the producing attempt. Each published collection counts once regardless of fan-out.
+
+## Diagnostic limits
+
+Submission and binding failures retain the Result error list and expose an ExecutionFailure diagnostic with the actual stage. FlowEngine:Validation:MaxValidationErrors defaults to 100. An additional observed error sets ErrorsTruncated. An exact fit leaves it false. The coordinator preserves the first error and bounded details on the failed task before any attempt starts. See [failure precedence](execution-engine.md#structured-failures).

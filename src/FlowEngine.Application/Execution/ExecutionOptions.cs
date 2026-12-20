@@ -12,7 +12,12 @@ public sealed class ExecutionOptions
     public long MaxExecutionOutputBytes { get; init; } = 67108864;
     public int MaxOutputsPerTask { get; init; } = 128;
     public int MaxRuntimeJsonDepth { get; init; } = 64;
-    public bool IsValid => MaxRuntimeParameterBytes > 0 && MaxTaskInputBytes > 0 && MaxTaskOutputBytes > 0 &&
+    public int MaxRelatedFailures { get; init; } = 16;
+    public int MaxFailureCodeLength { get; init; } = 128;
+    public int MaxFailureMessageLength { get; init; } = 2048;
+    public int MaxDependencyFailureDetails { get; init; } = 100;
+    public bool IsValid => MaxRelatedFailures > 0 && MaxFailureCodeLength > 0 && MaxFailureMessageLength > 0 &&
+        MaxDependencyFailureDetails > 0 && MaxRuntimeParameterBytes > 0 && MaxTaskInputBytes > 0 && MaxTaskOutputBytes > 0 &&
         MaxExecutionOutputBytes > 0 && MaxOutputsPerTask > 0 && MaxRuntimeJsonDepth > 0 &&
         MaxConcurrentWorkflows > 0 && MaxQueuedWorkflows > 0;
 }

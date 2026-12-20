@@ -192,6 +192,10 @@ public class WorkflowEndpointTests(IsolatedFactory factory) : IClassFixture<Isol
     }
 
     [Theory]
+    [InlineData("MaxRelatedFailures")]
+    [InlineData("MaxFailureCodeLength")]
+    [InlineData("MaxFailureMessageLength")]
+    [InlineData("MaxDependencyFailureDetails")]
     [InlineData("MaxRuntimeJsonDepth")]
     [InlineData("Artifacts:MaxTotalArtifactBytes")]
     [InlineData("Artifacts:TransferBufferBytes")]

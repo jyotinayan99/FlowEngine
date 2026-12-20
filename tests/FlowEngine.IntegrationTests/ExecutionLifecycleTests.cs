@@ -28,6 +28,7 @@ public sealed class ExecutionLifecycleTests
         public int Calls;
         public int Disposals;
         public int Logs;
+        public readonly System.Collections.Concurrent.ConcurrentQueue<string> Diagnostics = new();
         public Action? Preparing;
         public Action? Starting;
         private int _reads;
@@ -83,7 +84,7 @@ public sealed class ExecutionLifecycleTests
         public ExecutionManager Start()
         {
             var manager = new ExecutionManager(new DagWorkflowPlanner(), new() { MaxConcurrentWorkflows = 1 }, this, this, this,
-                (_, _) => { Interlocked.Increment(ref Logs); throw new InvalidOperationException(); });
+                (_, diagnostic) => { Diagnostics.Enqueue(diagnostic); Interlocked.Increment(ref Logs); throw new InvalidOperationException(); });
             manager.Start();
             return manager;
         }
@@ -169,36 +170,76 @@ public sealed class ExecutionLifecycleTests
             var next = manager.Submit(Definition()).Value;
             probe.Release.SetResult();
             if (code == null)
-                await Assert.ThrowsAsync<InvalidOperationException>(() => first.Completion.WaitAsync(_timeout));
+            {
+                var error = await Assert.ThrowsAsync<InvalidOperationException>(() => first.Completion.WaitAsync(_timeout));
+                Assert.Equal("execution_finalization_failed", error.Message);
+                Assert.Equal(W.Running, first.Snapshot.Status);
+                Assert.Equal(T.Running, first.Snapshot.Tasks["a"].Status);
+            }
             else
             {
                 var state = await first.Completion.WaitAsync(_timeout);
                 Assert.Equal(W.Failed, state.Status);
                 Assert.Equal(code, state.Failure!.Code);
+                if (stage == "failure") Assert.Equal("cleanup_error", Assert.Single(state.Failure.RelatedFailures).Code);
                 Assert.Equal(TaskAttemptStatus.Failed, state.Tasks["a"].Attempts.Single().Status);
             }
             Assert.Equal(W.Succeeded, (await next.Completion.WaitAsync(_timeout)).Status);
+            if (stage == "fault")
+                Assert.Contains(probe.Diagnostics, d => d.StartsWith("execution_finalization_failed:ExecutionFinalization:", StringComparison.Ordinal));
             Assert.False(manager.Cancel(first.Snapshot.ExecutionId));
             Assert.Equal(2, probe.Disposals);
         }
         finally { probe.Release.TrySetResult(); await manager.StopAsync().WaitAsync(_timeout); }
     }
 
+    [Fact]
+    public async Task InputExceptionIsTaskLocal()
+    {
+        var probe = new Probe("input") { Preparing = () => throw new InvalidOperationException("secret") };
+        var manager = probe.Start();
+        try
+        {
+            var failed = await manager.Submit(Definition()).Value.Completion.WaitAsync(_timeout);
+            Assert.Equal("input_error", failed.Failure!.Code);
+            Assert.DoesNotContain("secret", failed.Failure.Message);
+            Assert.Empty(failed.Tasks["a"].Attempts);
+            probe.Preparing = null;
+            probe.Release.TrySetResult();
+            Assert.Equal(W.Succeeded, (await manager.Submit(Definition()).Value.Completion.WaitAsync(_timeout)).Status);
+        }
+        finally { await manager.StopAsync(); }
+    }
+
     private sealed class Dependency : IAsyncDisposable
     {
         public bool Disposed;
-        public ValueTask DisposeAsync() { Disposed = true; return ValueTask.CompletedTask; }
+        public bool ThrowOnDispose;
+        public bool Aggregate;
+        public ValueTask DisposeAsync()
+        {
+            Disposed = true;
+            if (ThrowOnDispose) throw new IOException("sensitive");
+            return ValueTask.CompletedTask;
+        }
     }
     private sealed class BrokenHandler : ITaskHandler
     {
-        public BrokenHandler(Dependency dependency) => throw new InvalidOperationException();
+        public BrokenHandler(Dependency dependency)
+        {
+            if (dependency.Aggregate) throw new AggregateException(new IOException(), new InvalidOperationException());
+            throw new InvalidOperationException();
+        }
         public Task<TaskExecutionResult> ExecuteAsync(TaskExecutionContext context, CancellationToken token) => throw new NotSupportedException();
     }
 
-    [Fact]
-    public async Task ConstructorFailureDisposesDependenciesWithoutAttempt()
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task ConstructorFailureDisposesDependenciesWithoutAttempt(bool cleanupFails, bool aggregate)
     {
-        var dependency = new Dependency();
+        var dependency = new Dependency { ThrowOnDispose = cleanupFails, Aggregate = aggregate };
         await using var provider = new ServiceCollection().AddScoped(_ => dependency)
             .AddFlowEngineTasks(t => t.Register<BrokenHandler>("test.run")).BuildServiceProvider(true);
         var manager = new ExecutionManager(new DagWorkflowPlanner(), new(), TimeProvider.System, new RuntimeInputs(),
@@ -210,6 +251,8 @@ public sealed class ExecutionLifecycleTests
             Assert.Equal("resolution_error", state.Failure!.Code);
             Assert.Empty(state.Tasks["a"].Attempts);
             Assert.True(dependency.Disposed);
+            if (cleanupFails) Assert.Equal("cleanup_error", Assert.Single(state.Failure.RelatedFailures).Code);
+            else Assert.Empty(state.Failure.RelatedFailures);
         }
         finally { await manager.StopAsync(); }
     }

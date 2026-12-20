@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using FlowEngine.Application.Execution;
+using FlowEngine.Domain.Execution;
 
 namespace FlowEngine.Engine.Execution;
 
@@ -34,20 +35,21 @@ internal sealed class ArtifactRetention(IArtifactStore store, ArtifactOptions op
         while (_expired.TryDequeue(out var key)) Delete(key);
     }
 
-    private void Delete(ArtifactKey key)
+    internal bool Delete(ArtifactKey key, FailureStage stage = FailureStage.RetentionCleanup)
     {
         try
         {
-            if (store.Delete(key).IsSuccess) return;
+            if (store.Delete(key).IsSuccess) return true;
         }
         catch (Exception ex)
         {
-            report(key.ExecutionId, $"artifact_cleanup_failed:{key.ArtifactId}:{ex.GetType().Name}");
+            report(key.ExecutionId, $"artifact_cleanup_failed:{key.ArtifactId}:{stage}:{ex.GetType().Name}");
             _retry.TryAdd(key, 0);
-            return;
+            return false;
         }
         _retry.TryAdd(key, 0);
         report(key.ExecutionId, $"artifact_cleanup_failed:{key.ArtifactId}");
+        return false;
     }
 
     internal void Sweep()
@@ -75,7 +77,7 @@ internal sealed class ArtifactRetention(IArtifactStore store, ArtifactOptions op
             while (await timer.WaitForNextTickAsync(token).ConfigureAwait(false))
             {
                 try { Sweep(); }
-                catch (Exception ex) { report(Guid.Empty, "artifact_cleanup_failed:" + ex.GetType().Name); }
+                catch (Exception ex) { report(Guid.Empty, "artifact_cleanup_failed:RetentionCleanup:" + ex.GetType().Name); }
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { /* Host shutdown. */ }

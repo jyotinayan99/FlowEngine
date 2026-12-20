@@ -19,7 +19,7 @@ public sealed class RuntimeInputs : IRuntimeInputs
             token.ThrowIfCancellationRequested();
             void Missing(string code, string source)
             {
-                if (errors.Count < maxErrors)
+                if (errors.Count <= maxErrors)
                     errors.Add(new(code, $"Input {name} requires {source}.", $"/tasks/{task.Id}/inputs/{name}"));
             }
             switch (binding)
@@ -40,9 +40,9 @@ public sealed class RuntimeInputs : IRuntimeInputs
                 default: throw new InvalidOperationException();
             }
         }
-        if (errors.Count > 0) return Result<JsonValues>.Failure(errors);
+        if (errors.Count > 0) return Result<JsonValues>.Failure(errors, maxErrors, FailureStage.InputResolution);
         if (!Payload.TryMeasure(values, options.MaxTaskInputBytes, options.MaxRuntimeJsonDepth, token, out _))
-            return Result<JsonValues>.Failure(new ValidationError("task_input_limit_exceeded", "Invalid or oversized inputs.", $"/tasks/{task.Id}/inputs"));
+            return Result<JsonValues>.Failure([new ValidationError("task_input_limit_exceeded", "Invalid or oversized inputs.", $"/tasks/{task.Id}/inputs")], maxErrors, FailureStage.InputResolution);
         var result = values.Count == 0 ? JsonValues.Empty : new JsonValues(values);
         token.ThrowIfCancellationRequested();
         return Result<JsonValues>.Success(result);

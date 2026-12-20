@@ -10,3 +10,4 @@ Records retain their original numbering and acceptance context. Earlier referenc
 - [ADR 0006 — Execution-scoped data and immutable publication](0006-runtime-publication.md)
 - [ADR 0007 — Inline JSON and managed artifact transfer](0007-hybrid-transfer.md)
 - [ADR 0008 — Ephemeral filesystem artifacts and staged publication](0008-ephemeral-artifacts.md)
+- [ADR 0009 — Structured execution failures and failure isolation boundaries](0009-failure-isolation.md)
