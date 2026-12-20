@@ -8,7 +8,7 @@ A task may fail after writing multiple files. Another workflow may be writing co
 
 ## Decisions
 
-Acquire exclusive root ownership. Reserve capacity incrementally, stage locally and compensate partial commits. Retain completed files by age and count until Step 2.8 owns expiry. See [runtime data flow](../design/runtime-data-flow.md).
+Acquire exclusive root ownership. Reserve capacity incrementally, stage locally and compensate partial commits. Retain completed files by age and count until Step 2.8 owns expiry. See [runtime data flow](../architecture/runtime-data-flow.md).
 
 ## Consequences
 

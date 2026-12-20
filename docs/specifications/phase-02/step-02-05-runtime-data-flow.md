@@ -1,3 +1,7 @@
+# Approved Step 2.5 specification
+
+> Original implementation instructions and acceptance baseline. Paths were updated during relocation. For current work see [status](../../STATUS.md).
+
 Implement FlowEngine Phase 2B — Step 2.5:
 Runtime Data Flow and Minimal Artifact Subsystem.
 
@@ -22,14 +26,14 @@ Before modifying any files, read:
 
 1. AGENTS.md
 2. README.md
-3. AGENTS/phase-02-specification.md
-4. docs/implementation/phase-02-progress.md
-5. docs/design/phase-02-execution-engine.md
+3. docs/specifications/phase-02/specification.md
+4. docs/history/phase-02.md
+5. docs/architecture/execution-engine.md
 6. docs/architecture/overview.md
-7. docs/roadmap/README.md
-8. docs/workflows.md
-9. All relevant ADRs under docs/adr/
-10. docs/getting-started.md
+7. docs/ROADMAP.md
+8. docs/guides/workflows.md
+9. All relevant ADRs under docs/decisions/
+10. docs/guides/getting-started.md
 11. .github/workflows/ci.yml
 
 Inspect the actual implementations and associated tests for:
@@ -86,8 +90,8 @@ Verify the actual current baseline. Record discrepancies without
 assuming the historical results still apply.
 
 Before implementation, persist the approved Step 2.5 specification
-under AGENTS/phase-02-specification.md or a dedicated linked
-AGENTS/phase-02-step-05-specification.md.
+under docs/specifications/phase-02/specification.md or a dedicated linked
+docs/specifications/phase-02/step-02-05-runtime-data-flow.md.
 
 Preserve the existing Phase 2A specification and implementation
 history.
@@ -1667,14 +1671,14 @@ new approved resolution semantics.
 Update the relevant documentation:
 
 - AGENTS.md
-- AGENTS/phase-02-specification.md
+- docs/specifications/phase-02/specification.md
 - Dedicated Step 2.5 specification if created.
 - README.md
-- docs/design/phase-02-execution-engine.md
-- docs/implementation/phase-02-progress.md
+- docs/architecture/execution-engine.md
+- docs/history/phase-02.md
 - docs/architecture/overview.md
-- docs/roadmap/README.md
-- docs/getting-started.md where applicable.
+- docs/ROADMAP.md
+- docs/guides/getting-started.md where applicable.
 
 Add focused design documentation for:
 

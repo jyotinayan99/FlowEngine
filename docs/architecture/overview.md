@@ -15,24 +15,14 @@ FlowEngine is a .NET 10 modular monolith. One API process maps JSON into an immu
 
 1. The host checks request size and media type. The MVC input formatter rejects malformed JSON, unknown fields and duplicate keys. Strict parsing also applies inside arbitrary JSON objects, where handler-defined field names are allowed.
 2. The mapper checks schema version and inexpensive limits before constructing domain objects. It distinguishes omitted fields from explicit nulls. Factories validate local constraints and copy JSON. Duplicate task IDs block graph construction.
-3. The planner indexes all tasks, including isolated ones. Each explicit dependency and task output adds a prerequisite-to-consumer edge. Incoming maps combine origins. Missing references prevent traversal.
-4. Kahn's algorithm picks the ordinal minimum ready ID. Each successor records its maximum predecessor depth plus one. Stages group IDs by depth for visualization. If tasks remain, iterative DFS reports a concrete back-edge path in the residual graph.
-5. Both controller actions share these steps. The response mapper selects counts or the public graph. Request-local nodes stay inside Engine. The singleton planner and mapper hold no mutable request state.
+3. The [planner](workflow-planning.md) resolves references and produces a deterministic plan. The response mapper returns a validation summary or the public graph. See the [domain model](domain-model.md) for definition invariants.
 
-Graph construction needs O(V + E) space plus the input. Priority queue traversal costs O(E + V log V). Sorting adjacency, bindings, stages and immutable result construction add costs. Repeated input references still require inspection even when they collapse to one edge.
+## Internal execution
+
+The host starts a single [execution manager](execution-engine.md). It admits work to a bounded FIFO queue. Each worker runs a sequential coordinator. The coordinator resolves [inputs and outputs](runtime-data-flow.md) and controls [artifact publication](artifact-system.md). Cancellation and final workflow publication share a lock. See [decision records](../decisions/README.md) for rationale.
 
 ## Operational boundaries
 
 Positive limits are checked at startup. Defaults are provisional. The application checks Content-Length when present and buffers each workflow request up to the configured maximum. Newtonsoft.Json maps the validated JSON into contract DTOs. Domain objects clone mutable JSON tokens on input and access. Configure hosting and proxy limits separately. A server or proxy may reject requests before the application can produce its custom Problem Details. Integration tests use TestServer and exercise the application limit, without simulating external server enforcement.
 
 Controllers log trace ID, validated workflow identity, counts, outcome and elapsed time. Request bodies and handler values are excluded. Use local development only. The API provides no authentication, durable storage, remote calls or execution routes.
-
-## Internal execution
-
-The host starts one workflow manager. Internal callers can submit definitions independently of HTTP requests. Each run owns its plan, scheduler, resolved parameters, artifact catalogue and task snapshots. See the decisions on [immutable publication](../adr/0006-runtime-publication.md), [hybrid transfer](../adr/0007-hybrid-transfer.md) and [staged storage](../adr/0008-ephemeral-artifacts.md). See the [runtime design](../design/phase-02-execution-engine.md) and [execution decisions](../adr/0005-in-memory-execution.md).
-
-See [solution boundaries](../adr/0001-initial-solution-boundaries.md), [domain decisions](../adr/0002-workflow-definitions.md), [graph decisions](../adr/0003-effective-graph.md) and [HTTP decisions](../adr/0004-workflow-api.md).
-
-### Worker failure boundaries
-
-The manager serializes cancellation and publication. Each worker owns cleanup for its admitted run. Recoverable exceptions yield a failed snapshot or a faulted completion handle if finalization itself fails. Registry corruption remains a manager invariant violation. See [execution ordering](../design/phase-02-execution-engine.md#state-and-publication-rules).

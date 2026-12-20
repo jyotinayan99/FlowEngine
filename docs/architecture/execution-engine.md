@@ -1,6 +1,6 @@
 # Phase 2 execution engine
 
-Steps 2.1 through 2.4 are the first internal milestone toward v0.2.0. See [ADR 0005](../adr/0005-in-memory-execution.md) and the [architecture](../architecture/overview.md).
+Steps 2.1 through 2.4 are the first internal milestone toward v0.2.0. See [ADR 0005](../decisions/0005-in-memory-execution.md) and the [architecture](../architecture/overview.md).
 
 ## Submit and observe
 

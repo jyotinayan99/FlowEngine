@@ -50,11 +50,11 @@ Only the fields for the selected source are allowed. Parameters declare a type o
 
 Explicit prerequisites and task outputs both create edges. Repeating an explicit dependency is invalid. Overlapping origins appear as `["explicit", "dataBinding"]`. The planner chooses the ordinal smallest ready ID at each step. Stages show the longest prerequisite depth. Flattening them can give a different order.
 
-The default trigger is `allSucceeded`. The alternative `allCompleted` permits any terminal outcome. These rules describe intended execution semantics. Validation checks graph structure only. Handler availability, configuration semantics, dynamic output availability, credentials and connectivity remain unchecked.
+The default trigger is `allSucceeded`. The alternative `allCompleted` permits any terminal outcome. The internal scheduler applies these rules. Validation checks graph structure only. Handler availability, configuration semantics, dynamic output availability, credentials and connectivity remain unchecked.
 
 ## Errors
 
-Errors use `application/problem+json` with a traceId, errors array and errorsTruncated flag. Each error includes a code, message and JSON Pointer path. An empty pointer identifies the document. Submit [the cyclic example](../examples/invalid-cycle.json) to see a 422 with a concrete cycle.
+Errors use `application/problem+json` with a traceId, errors array and errorsTruncated flag. Each error includes a code, message and JSON Pointer path. An empty pointer identifies the document. Submit [the cyclic example](../../examples/invalid-cycle.json) to see a 422 with a concrete cycle.
 
 | Status | Cause |
 | --- | --- |
@@ -66,6 +66,6 @@ Errors use `application/problem+json` with a traceId, errors array and errorsTru
 
 ## Limits
 
-[Application settings](../src/FlowEngine.Api/appsettings.json) default to 10,000 tasks, 100,000 effective edges, 256 parameters, 128 inputs per task, 100 reported errors, an 8 MiB body and JSON depth 64. Override settings with environment variables such as `FlowEngine__Validation__MaxTasks`. These are configurable safeguards, not capacity guarantees.
+[Application settings](../../src/FlowEngine.Api/appsettings.json) default to 10,000 tasks, 100,000 effective edges, 256 parameters, 128 inputs per task, 100 reported errors, an 8 MiB body and JSON depth 64. Override settings with environment variables such as `FlowEngine__Validation__MaxTasks`. These are configurable safeguards, not capacity guarantees.
 
-The [Draft 2020-12 schema](schemas/workflow.v1.schema.json) supports editor validation. The API additionally checks duplicate keys, numeric token representation, task identity, references, graph cycles and configured limits.
+The [Draft 2020-12 schema](../schemas/workflow.v1.schema.json) supports editor validation. The API additionally checks duplicate keys, numeric token representation, task identity, references, graph cycles and configured limits.
